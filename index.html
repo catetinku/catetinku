@@ -754,7 +754,7 @@ window.CATETIN_CONFIG = {
     async create() {
       const headerRow = (cols, color) => [{ startRow: 0, startColumn: 0, rowData: [{ values: cols.map((h) => ({ userEnteredValue: { stringValue: h }, userEnteredFormat: { textFormat: { bold: true }, backgroundColor: color } })) }] }];
       const body = {
-        properties: { title: SHEET_NAME, locale: 'id_ID', timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Jakarta' },
+        properties: { title: SHEET_NAME, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Jakarta' },
         sheets: [
           { properties: { sheetId: 1, title: TAB.income, gridProperties: { frozenRowCount: 1 } }, data: headerRow(HEAD.income, { red: 0.78, green: 0.96, blue: 0.2 }) },
           { properties: { sheetId: 2, title: TAB.expense, gridProperties: { frozenRowCount: 1 } }, data: headerRow(HEAD.expense, { red: 1, green: 0.48, blue: 0.78 }) }
