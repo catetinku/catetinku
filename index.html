@@ -509,7 +509,7 @@ main { padding: 16px 14px; }
    ========================================================= */
 window.CATETIN_CONFIG = {
   // Contoh: "1234567890-abcdefg.apps.googleusercontent.com"
-  GOOGLE_CLIENT_ID: "72280804547-ln6oo4r0dvjm0ppjvk2u0oph08fdv8nd.apps.googleusercontent.com",
+  GOOGLE_CLIENT_ID: "TEMPEL_CLIENT_ID_KAMU_DI_SINI",
 
   // Nama file Google Sheets yang otomatis dibuat di Drive tiap pengguna
   SHEET_NAME: "CATETIN - Data Keuangan"
@@ -631,7 +631,7 @@ window.CATETIN_CONFIG = {
 
   /* ---------------- AUTH GOOGLE ---------------- */
   const Auth = {
-    client: null, token: null, exp: 0, user: null, _res: null, _rej: null,
+    client: null, token: null, exp: 0, user: null, _res: null, _rej: null, needConsent: false,
     gisReady() { return !!(window.google && google.accounts && google.accounts.oauth2); },
     waitGis(ms = 8000) {
       return new Promise((resolve, reject) => {
@@ -650,6 +650,13 @@ window.CATETIN_CONFIG = {
         scope: SCOPES,
         callback: (resp) => {
           if (resp.error) { this._rej && this._rej(new Error(resp.error_description || resp.error)); return; }
+          if (!google.accounts.oauth2.hasGrantedAllScopes(resp, 'https://www.googleapis.com/auth/drive.file')) {
+            this.needConsent = true;
+            try { google.accounts.oauth2.revoke(resp.access_token, () => {}); } catch (e) { /* abaikan */ }
+            this._rej && this._rej(new Error('Izin Google Drive belum dicentang ☑️. Tap "Masuk pakai Google" lagi, lalu CENTANG kotak izin Google Drive (atau "Pilih semua") sebelum Lanjutkan.'));
+            return;
+          }
+          this.needConsent = false;
           this.token = resp.access_token;
           this.exp = Date.now() + (Number(resp.expires_in || 3600) - 60) * 1000;
           ss.set('catetin_tok', JSON.stringify({ t: this.token, e: this.exp }));
@@ -1279,7 +1286,7 @@ window.CATETIN_CONFIG = {
     loading(true, 'Menghubungkan ke Google…');
     try {
       await Auth.waitGis();
-      if (!Auth.token || Date.now() >= Auth.exp) await Auth.request(Auth.user ? '' : 'select_account');
+      if (!Auth.token || Date.now() >= Auth.exp) await Auth.request(Auth.needConsent ? 'consent' : (Auth.user ? '' : 'select_account'));
       await Auth.fetchUser();
       loading(true, 'Nyiapin Google Sheets-mu…');
       await SheetStore.init(Auth.user.email);
@@ -1290,7 +1297,12 @@ window.CATETIN_CONFIG = {
       renderAll();
       toast('Halo, ' + (Auth.user.name || '').split(' ')[0] + '! 👋');
     } catch (err) {
-      toast(err.message, 5500);
+      let msg = err.message;
+      if (/insufficient authentication scopes|insufficientPermissions/i.test(msg)) {
+        Auth.needConsent = true; Auth.token = null; Auth.exp = 0; ss.del('catetin_tok');
+        msg = 'Izin Google Drive belum dicentang ☑️. Tap "Masuk pakai Google" lagi, lalu CENTANG kotak izin Google Drive sebelum Lanjutkan.';
+      }
+      toast(msg, 8000);
     } finally { loading(false); }
   }
 
